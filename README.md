@@ -59,7 +59,13 @@ Other limits:
 
 Zip a repository (GitHub: **Code → Download ZIP**) and open it. When a `.trex` points at a web address, the editor edits the matching local page. These previews have no `tableau` object, so only extensions with their own fallback data show content. Relative `.csv` and `.json` requests are answered from the zip. Changes reach Tableau only after you redeploy the edited files.
 
-In a manual check of the author's own repositories, 10 of 12 hosted extensions rendered. The other two load D3 from a CDN, which the preview blocks. None of this verifies behaviour inside Tableau.
+In a manual check of the author's own repositories, 10 of 12 hosted extensions rendered. The other two load D3 from a CDN, which the preview blocks, so their charts do not draw. Details and test results are in the [validation report](docs/validation-report.md).
+
+Read these as three separate claims:
+
+- **Rendering** in this editor's preview: checked for the extensions above.
+- **Visual editing**: automated for the sample app. Elements created by JavaScript support **styling only**, not reliable text or structural editing.
+- **Tableau runtime compatibility**: **not tested**. No extension or edit has been validated inside Tableau.
 
 ## How changes are written
 

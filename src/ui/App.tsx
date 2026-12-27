@@ -32,14 +32,17 @@ export function App() {
   const [editMode, setEditMode] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [runtimeErrors, setRuntimeErrors] = useState<string[]>([]);
+  const [runtimeErrors, setRuntimeErrors] = useState<{ generation: number; message: string }[]>([]);
   const frame = useRef<HTMLIFrameElement>(null);
   const scroll = useRef(0);
 
   const files = history.present;
   const app = project.apps[appIndex] ?? project.apps[0];
   const doc = useMemo(() => adapter.parse(files, app), [files, app]);
-  const preview = useMemo(() => buildPreview(project, files, app, scroll.current), [project, files, app]);
+  // Every build gets its own iframe (see `key` below), so no document, global, timer or
+  // queued message from an earlier preview can reach the current one.
+  const generations = useRef(0);
+  const preview = useMemo(() => ({ ...buildPreview(project, files, app, scroll.current), generation: ++generations.current }), [project, files, app]);
   const changed = changedPaths(project.files, files);
   const send = (m: ToFrame) => frame.current?.contentWindow?.postMessage(m, '*');
 
@@ -85,15 +88,21 @@ export function App() {
       else if (m.type === 'drop') moveNode(m.srcId, m.slot);
       else if (m.type === 'scroll') scroll.current = Number(m.y) || 0;
       else if (m.type === 'key') timeTravel(m.key === 'y' || m.shift ? 'redo' : 'undo');
-      else if (m.type === 'error') setRuntimeErrors((list) => [...new Set([...list, String(m.message)])].slice(-20));
+      else if (m.type === 'error') {
+        const { generation } = preview;
+        const message = String(m.message);
+        setRuntimeErrors((list) => {
+          const current = list.filter((e) => e.generation === generation);
+          return current.some((e) => e.message === message) ? list : [...current, { generation, message }].slice(-20);
+        });
+      }
     };
     addEventListener('message', onMessage);
     return () => removeEventListener('message', onMessage);
-  }, [editMode, selected, slotsFor, moveNode, timeTravel]);
+  }, [editMode, selected, slotsFor, moveNode, timeTravel, preview]);
 
   useEffect(() => send({ type: 'select', key: selected }), [selected]);
   useEffect(() => send({ type: 'mode', edit: editMode }), [editMode]);
-  useEffect(() => setRuntimeErrors([]), [files, app]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -146,7 +155,7 @@ export function App() {
         <strong>{project.name}</strong>
         <span className="muted">{changed.length ? `${changed.length} file(s) changed` : 'No changes'}</span>
         {project.apps.length > 1 && (
-          <select aria-label="Data app" value={appIndex} onChange={(e) => { setAppIndex(Number(e.target.value)); setSelected(null); }}>
+          <select aria-label="Data app" value={appIndex} onChange={(e) => { setAppIndex(Number(e.target.value)); setSelected(null); setTree(null); scroll.current = 0; }}>
             {project.apps.map((a, i) => <option key={a.trexPath} value={i}>{a.name}</option>)}
           </select>
         )}
@@ -167,14 +176,14 @@ export function App() {
         {tree ? <Tree tree={tree} selected={selected} onSelect={setSelected} canDrop={(s, slot) => !adapter.whyNotMove(doc, s, slot.parentId, slot.beforeId)} onMove={moveNode} /> : <p className="empty">Rendering…</p>}
       </aside>
       <main className="canvas">
-        <iframe ref={frame} title="Data app preview" sandbox="allow-scripts" srcDoc={preview.html} />
+        <iframe key={preview.generation} ref={frame} title="Data app preview" sandbox="allow-scripts" srcDoc={preview.html} />
         <p className="note">{app.hostedUrl ? 'Running outside Tableau on the extension\'s own fallback data. Check in Tableau after redeploying.' : 'Simulated Tableau runtime and data. Check the exported file in Tableau before relying on it.'}</p>
       </main>
       <aside className="right">
         <h2>Inspector</h2>
         <Inspector key={`${app.htmlPath}:${selected}`} node={node} tree={tree} doc={doc} files={files} app={app} computed={styles?.key === selected ? styles.values : {}} apply={apply} onSelect={setSelected} slotsFor={slotsFor} onMove={moveNode} />
       </aside>
-      <Changes original={project.files} current={files} diagnostics={[...project.diagnostics, ...preview.diagnostics, ...runtimeErrors.map((m) => `Preview script error: ${m}`)]} />
+      <Changes original={project.files} current={files} diagnostics={[...project.diagnostics, ...preview.diagnostics, ...runtimeErrors.filter((e) => e.generation === preview.generation).map((e) => `Preview script error: ${e.message}`)]} />
       {exporting && <ExportDialog original={project.files} current={files} onCancel={() => setExporting(false)} onDownload={() => void download().catch((e) => setError((e as Error).message))} />}
     </div>
   );
