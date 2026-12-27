@@ -1,0 +1,56 @@
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { font: 13px/1.4 system-ui, sans-serif; background: #0f1115; color: #d7dae0; }
+button, .button, input, select, textarea { font: inherit; color: inherit; background: #1b1f27; border: 1px solid #2c323d; border-radius: 6px; padding: 4px 9px; }
+button, .button { cursor: pointer; }
+button:hover:not(:disabled), .button:hover { border-color: #4b5568; }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+button[aria-pressed="true"] { border-color: #2563eb; color: #8db0ff; }
+:focus-visible { outline: 2px solid #5b8cff; outline-offset: 1px; }
+.shell { height: 100%; display: grid; grid-template-columns: 250px minmax(0, 1fr) 290px; grid-template-rows: auto minmax(0, 1fr) auto; }
+.toolbar { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #232833; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.muted, .hint, .empty, .note { color: #828a99; }
+.left, .right { overflow: auto; padding: 10px; background: #14171d; }
+.left { border-right: 1px solid #232833; }
+.right { border-left: 1px solid #232833; }
+h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #828a99; margin: 0 0 8px; }
+.canvas { display: flex; flex-direction: column; min-height: 0; padding: 14px 14px 4px; }
+.canvas iframe { flex: 1; width: 100%; border: 0; border-radius: 8px; background: #fff; }
+.note { margin: 4px 0 0; font-size: 11px; text-align: center; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.row { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.selected { background: #1d3a78; color: #fff; }
+.row.runtime { font-style: italic; color: #828a99; }
+.row.drop-before { box-shadow: inset 0 2px 0 #f43f5e; }
+.row.drop-inside { box-shadow: inset 0 0 0 2px #f43f5e; }
+.mark { display: inline-block; width: 16px; color: #5b8cff; }
+.tag { color: #6f7889; font: 11px ui-monospace, monospace; }
+.inspector section { border-top: 1px solid #232833; padding: 10px 0 2px; }
+.inspector h3 { font-size: 12px; margin: 0 0 8px; }
+.heading { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.field { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 7px; }
+.field > span:first-child { color: #9aa2b1; text-transform: capitalize; }
+.field input:not([type]), .field select, .field textarea { width: 100%; }
+.field input[type="color"] { width: 42px; height: 28px; padding: 2px; }
+.field input[type="range"] { flex: 1; min-width: 0; padding: 0; }
+.pair { display: flex; gap: 6px; align-items: center; }
+.pair.end { justify-content: flex-end; }
+output { width: 40px; text-align: right; font-size: 11px; }
+.badge.warn { background: #33270f; color: #f5c76a; border-radius: 6px; padding: 8px; }
+.badge code { word-break: break-all; }
+.hint { font-size: 11px; margin: 0 0 8px; }
+.bottom { grid-column: 1 / -1; border-top: 1px solid #232833; display: flex; flex-direction: column; min-height: 0; }
+.bottom.open { height: 190px; }
+.bottom nav { display: flex; gap: 6px; padding: 6px 12px; }
+.scroll { overflow: auto; flex: 1; margin: 0; padding: 0 12px 8px; min-height: 0; }
+ul.scroll { padding-left: 30px; }
+pre { font: 12px/1.5 ui-monospace, monospace; margin: 0 0 12px; white-space: pre-wrap; word-break: break-all; }
+pre .add { background: #10341f; color: #8be0a8; }
+pre .del { background: #3b161b; color: #f3a0a8; }
+h4 { margin: 4px 0; font: 12px ui-monospace, monospace; }
+.toast { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 12px; align-items: center; background: #4a1d22; border: 1px solid #8a2e38; border-radius: 8px; padding: 8px 12px; max-width: 80%; }
+.modal { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: 30; }
+.modal > div { background: #14171d; border: 1px solid #2c323d; border-radius: 10px; padding: 18px; width: min(860px, 92vw); max-height: 86vh; display: flex; flex-direction: column; }
+@media (max-width: 960px) { .shell { grid-template-columns: 180px minmax(0, 1fr) 230px; } }

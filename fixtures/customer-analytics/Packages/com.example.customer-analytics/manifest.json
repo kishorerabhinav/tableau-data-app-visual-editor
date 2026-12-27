@@ -1,0 +1,8 @@
+{
+  "id": "com.example.customer-analytics",
+  "version": "1.0.0",
+  "manifestVersion": "0.1",
+  "name": "Lumen Customer Pulse",
+  "author": "Sample",
+  "requestedOrigins": ""
+}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lumen Customer Pulse</title>
+    <link rel="stylesheet" href="src/styles.css" />
+  </head>
+  <body>
+    <header id="app-header" class="header">
+      <div class="brand">
+        <h1 id="app-title">Lumen Customer Pulse</h1>
+        <p id="app-subtitle">Fictional subscription business, sample data</p>
+      </div>
+      <nav id="app-nav" class="nav">
+        <a class="active" href="#overview">Overview</a>
+        <a href="#customers">Customers</a>
+        <a href="#retention">Retention</a>
+      </nav>
+    </header>
+    <main id="main" class="main">
+      <section id="filters" class="filters">
+        <label id="region-label">Region
+          <select id="region-filter"><option value="">All regions</option></select>
+        </label>
+        <label id="segment-label">Segment
+          <select id="segment-filter"><option value="">All segments</option></select>
+        </label>
+      </section>
+      <section id="kpis" class="kpis" data-accepts="kpi">
+        <article id="kpi-revenue" class="kpi" data-component="kpi">
+          <h3 data-role="title">Recurring revenue</h3>
+          <p class="value" data-role="value">$4.82M</p>
+          <p class="note" data-role="supporting">Up 8.4% on last quarter</p>
+        </article>
+        <article id="kpi-customers" class="kpi" data-component="kpi">
+          <h3 data-role="title">Active customers</h3>
+          <p class="value" data-role="value">1,284</p>
+          <p class="note" data-role="supporting">61 added this quarter</p>
+        </article>
+        <article id="kpi-retention" class="kpi" data-component="kpi">
+          <h3 data-role="title">Net retention</h3>
+          <p class="value" data-role="value">109%</p>
+          <p class="note" data-role="supporting">Target 105%</p>
+        </article>
+      </section>
+      <div id="panels" class="panels">
+        <section id="trend-panel" class="panel" data-component="chart">
+          <h2 id="trend-title">Monthly revenue</h2>
+          <div id="trend-chart" class="chart"></div>
+        </section>
+        <aside id="summary-panel" class="panel">
+          <h2>Summary</h2>
+          <p id="summary-text">Growth is led by mid-market renewals. Two enterprise accounts need attention.</p>
+          <ul class="statuses">
+            <li class="status ok">Data refresh healthy</li>
+            <li class="status warn">2 accounts at risk</li>
+            <li class="status ok">Billing sync complete</li>
+          </ul>
+        </aside>
+      </div>
+      <section id="table-panel" class="panel">
+        <h2>Top customers</h2>
+        <table id="customer-table">
+          <thead>
+            <tr><th>Customer</th><th>Region</th><th>Segment</th><th>Revenue</th><th>Status</th></tr>
+          </thead>
+          <tbody id="customer-rows"></tbody>
+        </table>
+      </section>
+    </main>
+    <script src="src/tableau.extensions.1.latest.min.js"></script>
+    <script src="src/app.js"></script>
+  </body>
+</html>
