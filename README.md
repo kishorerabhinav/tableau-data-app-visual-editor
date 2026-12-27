@@ -48,17 +48,23 @@ This matters because many apps, including Tableau's starter, build nearly all of
 Other limits:
 
 - The preview uses a mock Extensions API with sample or generated data. Apps that need other API calls, filters or real query semantics may render differently or show errors under Diagnostics.
-- ES module imports, apps hosted at an external URL, and external resources (CDNs) do not load in the preview.
+- ES module imports and external resources (CDNs, web fonts) do not load in the preview.
 - Framework apps (React, Vue and so on) shipped as bundles can only be restyled. There is no mapping back to component source.
 - A selector for a script-created element breaks if the script later changes its structure or class names.
 - Ambiguous markup (unclosed tags) is read-only.
 - Tableau may cache an app by version. Bump the version in `manifest.json`, the `.trex` and the `.twb` before republishing; the editor does not do this.
 - The sample is a package workspace without a `.twb`, data source or Tableau's library, so its export is not publishable as is.
 
+## Hosted extensions
+
+Zip a repository (GitHub: **Code → Download ZIP**) and open it. When a `.trex` points at a web address, the editor edits the matching local page. These previews have no `tableau` object, so only extensions with their own fallback data show content. Relative `.csv` and `.json` requests are answered from the zip. Changes reach Tableau only after you redeploy the edited files.
+
+In a manual check of the author's own repositories, 10 of 12 hosted extensions rendered. The other two load D3 from a CDN, which the preview blocks. None of this verifies behaviour inside Tableau.
+
 ## How changes are written
 
 - Text and moves splice the original `index.html`. Untouched bytes stay as they were.
-- Styles go to `visual-editor.css` beside `index.html`, with `!important` so they win over app styles. Your stylesheets are not rewritten.
+- Styles go to `visual-editor.css` beside the page (`<page>.visual-editor.css` when several apps share a folder), with `!important` so they win over app styles. Your stylesheets are not rewritten.
 - Elements without a unique id get a `data-ve="ve-N"` attribute when first styled.
 - Your original file is never modified; export downloads a new one.
 

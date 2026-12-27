@@ -4,7 +4,7 @@ import type { Files } from '../core/edit.ts';
 import { getAttr, parseHtml, type Node } from '../core/html.ts';
 import { resolvePath, type App, type Project } from '../core/project.ts';
 import { installBridge } from './bridge.ts';
-import { installMockTableau } from './mock.ts';
+import { installLocalFiles, installMockTableau } from './mock.ts';
 
 const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
 const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
@@ -64,8 +64,12 @@ export function buildPreview(project: Project, files: Files, app: App, scrollY =
   try { rows = files['preview-data.json'] ? (JSON.parse(files['preview-data.json']).rows ?? null) : null; }
   catch { diagnostics.push('preview-data.json is not valid JSON; using generated sample data.'); }
 
+  const dir = app.htmlPath.slice(0, app.htmlPath.lastIndexOf('/') + 1);
+  const data = Object.fromEntries(Object.keys(files).filter((p) => p.startsWith(dir) && /\.(csv|json)$/i.test(p)).map((p) => [p.slice(dir.length), files[p]]));
+  const runtime = app.hostedUrl ? `(${installLocalFiles.toString()})(${json(data)});` : `(${installMockTableau.toString()})(${json(rows)});`;
+
   const head = `<meta http-equiv="Content-Security-Policy" content="${CSP}">` +
-    inlineScript(`(${installMockTableau.toString()})(${json(rows)});` +
+    inlineScript(runtime +
       `addEventListener('error',e=>parent.postMessage({type:'error',message:String(e.message)},'*'));` +
       `addEventListener('unhandledrejection',e=>parent.postMessage({type:'error',message:String(e.reason)},'*'));`);
   const tail = deferred.join('') + inlineScript(`(${installBridge.toString()})(${json(STYLE_PROPS)},${Math.round(scrollY)});`);

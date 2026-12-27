@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import type { Files, Target } from './edit.ts';
 import { parseHtml } from './html.ts';
 
-export interface App extends Target { name: string; trexPath: string }
+export interface App extends Target { name: string; trexPath: string; /** Set when the manifest points at a web address and a local copy is edited. */ hostedUrl?: string }
 export interface Project {
   name: string;
   fileName: string;
@@ -16,7 +16,7 @@ export interface Project {
   diagnostics: string[];
 }
 
-const TEXT = /\.(html?|css|js|mjs|json|trex|twb|md|txt|svg)$/i;
+const TEXT = /\.(html?|css|js|mjs|json|csv|trex|twb|md|txt|svg)$/i;
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', woff: 'font/woff', woff2: 'font/woff2', ico: 'image/x-icon' };
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -32,6 +32,21 @@ export function resolvePath(base: string, ref: string): string | null {
   return parts.join('/');
 }
 
+/** The package file that a hosted URL most likely serves: longest matching path, nearest to the manifest. */
+function localCopy(files: Files, trexPath: string, url: string): string | undefined {
+  let path = new URL(url).pathname.slice(1);
+  if (!path || path.endsWith('/')) path += 'index.html';
+  const segments = path.split('/');
+  const dirs = trexPath.split('/').slice(0, -1);
+  for (let skip = 0; skip < segments.length; skip++) {
+    for (let depth = dirs.length; depth >= 0; depth--) {
+      const candidate = [...dirs.slice(0, depth), ...segments.slice(skip)].join('/');
+      if (candidate in files) return candidate;
+    }
+  }
+  return undefined;
+}
+
 /** Finds every extension manifest and the HTML page it points to. */
 export function findApps(files: Files): { apps: App[]; diagnostics: string[] } {
   const apps: App[] = [];
@@ -40,14 +55,29 @@ export function findApps(files: Files): { apps: App[]; diagnostics: string[] } {
     const url = /<source-location>[\s\S]*?<url>\s*([^<\s]+)\s*<\/url>/.exec(files[trexPath].replace(/<!--[\s\S]*?-->/g, ''))?.[1];
     if (!url) { diagnostics.push(`${trexPath}: no source-location URL.`); continue; }
     const local = url.replace(/^tableaulocalext:\/\/\/[^/]+\//, '');
-    if (/^[a-z]+:/i.test(local)) { diagnostics.push(`${trexPath}: hosted at ${url}. Only apps packaged in the file can be edited.`); continue; }
+    if (/^https?:/i.test(local)) {
+      let htmlPath: string | undefined;
+      try { htmlPath = localCopy(files, trexPath, local); } catch { /* malformed URL */ }
+      if (!htmlPath) { diagnostics.push(`${trexPath}: hosted at ${url}, and no local copy of that page is in the file.`); continue; }
+      if (apps.some((a) => a.htmlPath === htmlPath)) continue;
+      const name = trexPath.split('/').pop()!.replace(/\.trex$/, '');
+      apps.push({ name, trexPath, htmlPath, cssPath: '', hostedUrl: url });
+      diagnostics.push(`${name}: hosted at ${url}. Editing the copy at ${htmlPath}; changes show in Tableau only after you redeploy it.`);
+      continue;
+    }
+    if (/^[a-z]+:/i.test(local)) { diagnostics.push(`${trexPath}: unsupported address ${url}.`); continue; }
     const parts = trexPath.split('/');
     const pkg = parts.slice(0, parts.lastIndexOf('extensions') >= 0 ? parts.lastIndexOf('extensions') : -1).join('/');
     const prefix = pkg ? `${pkg}/` : '';
     const htmlPath = [`${prefix}content/${local}`, `${prefix}${local}`, resolvePath(trexPath, local) ?? ''].find((p) => p in files);
     if (!htmlPath) { diagnostics.push(`${trexPath}: cannot find ${local}.`); continue; }
-    const dir = htmlPath.slice(0, htmlPath.lastIndexOf('/') + 1);
-    apps.push({ name: pkg.split('/').pop() || trexPath, trexPath, htmlPath, cssPath: `${dir}visual-editor.css` });
+    apps.push({ name: pkg.split('/').pop() || trexPath, trexPath, htmlPath, cssPath: '' });
+  }
+  // Pages that share a folder get their own stylesheet, so one app's rules cannot leak into another.
+  const dirOf = (p: string) => p.slice(0, p.lastIndexOf('/') + 1);
+  for (const app of apps) {
+    const shared = apps.filter((a) => dirOf(a.htmlPath) === dirOf(app.htmlPath)).length > 1;
+    app.cssPath = shared ? app.htmlPath.replace(/\.html?$/i, '.visual-editor.css') : `${dirOf(app.htmlPath)}visual-editor.css`;
   }
   return { apps, diagnostics };
 }

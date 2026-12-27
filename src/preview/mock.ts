@@ -35,3 +35,15 @@ export function installMockTableau(rows: Array<Record<string, unknown>> | null):
     TableauEventType: {},
   };
 }
+
+/**
+ * For hosted extensions, which have their own browser fallback: no Tableau object,
+ * and relative data files are answered from the package. Self-contained, like the mock.
+ */
+export function installLocalFiles(data: Record<string, string>): void {
+  const real = window.fetch;
+  window.fetch = (input, init) => {
+    const key = String(input instanceof Request ? input.url : input).replace(/^\.\//, '').split(/[?#]/)[0];
+    return Object.prototype.hasOwnProperty.call(data, key) ? Promise.resolve(new Response(data[key])) : real(input, init);
+  };
+}

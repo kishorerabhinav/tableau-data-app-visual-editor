@@ -137,3 +137,18 @@ test('a .twbx round trip changes only the edited files', async () => {
 test('refuses a package with no data app', () => {
   assert.throws(() => projectFromFiles('x', { 'index.html': '<p/>' }), /No data app/);
 });
+
+test('hosted extensions map to the local page, with separate stylesheets when they share a folder', () => {
+  const trex = (url: string) => `<manifest><source-location><url>${url}</url></source-location></manifest>`;
+  const { apps } = projectFromFiles('repo', {
+    'viz/manifests/kpi.trex': trex('http://localhost:8765/kpi.html'),
+    'viz/manifests/line.trex': trex('http://localhost:8765/line.html'),
+    'story.trex': trex('https://someone.github.io/repo/story/index.html'),
+    'viz/kpi.html': '<body></body>', 'viz/line.html': '<body></body>', 'index.html': '<body></body>', 'story/index.html': '<body></body>',
+  });
+  assert.deepEqual(apps.map((a) => [a.htmlPath, a.cssPath]), [
+    ['story/index.html', 'story/visual-editor.css'],
+    ['viz/kpi.html', 'viz/kpi.visual-editor.css'],
+    ['viz/line.html', 'viz/line.visual-editor.css'],
+  ]);
+});

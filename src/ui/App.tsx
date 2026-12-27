@@ -93,7 +93,7 @@ export function App() {
 
   useEffect(() => send({ type: 'select', key: selected }), [selected]);
   useEffect(() => send({ type: 'mode', edit: editMode }), [editMode]);
-  useEffect(() => setRuntimeErrors([]), [files]);
+  useEffect(() => setRuntimeErrors([]), [files, app]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -168,7 +168,7 @@ export function App() {
       </aside>
       <main className="canvas">
         <iframe ref={frame} title="Data app preview" sandbox="allow-scripts" srcDoc={preview.html} />
-        <p className="note">Simulated Tableau runtime and data. Check the exported file in Tableau before relying on it.</p>
+        <p className="note">{app.hostedUrl ? 'Running outside Tableau on the extension\'s own fallback data. Check in Tableau after redeploying.' : 'Simulated Tableau runtime and data. Check the exported file in Tableau before relying on it.'}</p>
       </main>
       <aside className="right">
         <h2>Inspector</h2>
